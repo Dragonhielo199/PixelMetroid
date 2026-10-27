@@ -13,7 +13,7 @@ public class ControlEnemigo : MonoBehaviour
     [SerializeField] private float tolerancia = 0.01f; 
 
     private Rigidbody2D fisica;
-    private bool movimientoHaciaArriba;
+    private bool movimientoHaciaArriba = true;
 
     private void Awake()
     {
@@ -38,8 +38,9 @@ public class ControlEnemigo : MonoBehaviour
         }
 
         Vector2 posicionObjetivo = movimientoHaciaArriba ? posicionFinal : posicionInicial;
+        posicionObjetivo.x = posicionInicial.x;
 
-        if (Vector2.Distance(fisica.posicionObjetivo) <= tolerancia) 
+        if (Vector2.Distance(fisica.position, posicionObjetivo) <= tolerancia)
         {
             movimientoHaciaArriba = !movimientoHaciaArriba;
             posicionObjetivo = movimientoHaciaArriba ? posicionFinal : posicionInicial;

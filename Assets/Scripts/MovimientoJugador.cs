@@ -1,93 +1,141 @@
+
 using System;
-using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-[RequireComponent (typeof(Rigidbody2D))]
 
+[RequireComponent(typeof(Rigidbody2D))]
 public class MovimientoJugador : MonoBehaviour
 {
-
     [Header("Movimiento")]
     public float velocity;
-    [SerializeField] private InputActionReference accionMover;
-    
+    [SerializeField] private InputActionReference XMovement;
+
     [Header("Salto")]
-    public float fuerzaImpulso = 5f;
-    [SerializeField] private InputActionReference accionSaltar;
+    [SerializeField] private InputActionReference jump;
+    public float jumpForce = 5f;
+
+    private Vector2 entradaX;
+
+    private Boolean saltoPendiente;
+
+    [Header("Chequeo del suelo")]
+
+    [SerializeField] private float groundDistance = 0.3f;
     [SerializeField] private LayerMask capaSuelo;
 
+
+
     private Rigidbody2D fisica;
-    private Vector2 entradaX;
-    private Boolean saltoPendiente;
-    private float longitudRaycast = 3f;
+    private Vector2 entradaMovimiento;
+    private Boolean tocandoSuelo;
+
+    [SerializeField] private Animator animador;
 
     private void Awake()
     {
         fisica = GetComponent<Rigidbody2D>();
     }
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+
+    // Start is called before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        
+
     }
 
     // Update is called once per frame
     void Update()
     {
-        entradaX = accionMover.action.ReadValue<Vector2>();
+        entradaMovimiento = XMovement.action.ReadValue<Vector2>();
 
-        RaycastHit2D hit = Physics2D.Raycast(transform.position, Vector2.down, longitudRaycast, capaSuelo);
+        tocandoSuelo = Physics2D.Raycast(transform.position, Vector2.down, groundDistance, capaSuelo);
 
-        if (accionSaltar.action.WasPressedThisFrame())
+        if (jump.action.WasPressedThisFrame() && tocandoSuelo)
         {
             saltoPendiente = true;
         }
+
+        AnimarJugador();
     }
 
-    private void OnEnable()
+    private void AnimarJugador()
     {
-        if ((accionMover == null) || (accionMover.action == null)) 
+        if (animador == null)
         {
-            Debug.LogError("Asigna Mapa de acción Jugaodr/Mover en accionMover");
-            enabled = false;
             return;
         }
 
-        accionMover.action.Enable();
-
-        if ((accionSaltar == null) || (accionSaltar.action == null))
+        if (!tocandoSuelo)
         {
-            Debug.LogError("Asigna Mapa de acción Jugaodr/Saltar en accionSaltar");
-            enabled = false;
-            return;
+            animador.Play("JugadorSaltando");
         }
-
-        accionSaltar.action.Enable();
-    }
-
-    private void OnDisable()
-    {
-        if ((accionMover != null) && (accionMover.action != null))
+        else if (Math.Abs(fisica.linearVelocity.x) > 0)
         {
-            accionMover.action.Disable();
+            animador.Play("JugadorCorriendo");
         }
-
-        if ((accionSaltar != null) && (accionSaltar.action != null))
+        else
         {
-            accionSaltar.action.Disable();
+            animador.Play("JugadorParado");
         }
     }
 
     private void FixedUpdate()
     {
-        fisica.linearVelocity = new Vector2(entradaX.x * velocity, fisica.linearVelocity.y);
+        fisica.linearVelocity = new Vector2(entradaMovimiento.x * velocity, fisica.linearVelocity.y);
 
         if (saltoPendiente)
         {
-            fisica.AddForce(Vector2.up * fuerzaImpulso, ForceMode2D.Impulse);
+            fisica.AddForce(Vector2.up * jumpForce, ForceMode2D.Impulse);
         }
 
         saltoPendiente = false;
+
+    }
+
+    private void OnEnable() //Se ejecuta mientras el juego esta "activado", activando respectivamente las opciones necesarias para que no se corrompa todo
+    {
+        if (XMovement == null || XMovement.action == null)
+        {
+
+            Debug.LogError("Aún no se ha asignado una tecla, habilite una en el mapa de acciones correspondiente");
+            enabled = false;
+            return;
+
+        }
+
+        XMovement.action.Enable();
+
+        if (jump == null || jump.action == null)
+        {
+
+            Debug.LogError("Aún no se ha asignado una tecla, habilite una en el mapa de acciones correspondiente");
+            enabled = false;
+            return;
+
+        }
+
+        jump.action.Enable();
+    }
+
+    private void OnDisable() //Se ejecuta mientras el juego esta "desactivado", desahibilitando opciones necesarias para que no se corrompa todo
+    {
+        if (XMovement != null && XMovement.action != null)
+        {
+            XMovement.action.Disable();
+        }
+
+        {
+            if (jump != null && jump.action != null)
+            {
+                jump.action.Disable();
+            }
+        }
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.red;
+
+        Gizmos.DrawRay(transform.position, Vector2.down * groundDistance);
     }
 }
