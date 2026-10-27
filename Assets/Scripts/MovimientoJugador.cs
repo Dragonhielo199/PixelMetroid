@@ -69,8 +69,9 @@ public class MovimientoJugador : MonoBehaviour
         {
             animador.Play("JugadorSaltando");
         }
-        else if (Math.Abs(fisica.linearVelocity.x) > 0)
+        else if (Math.Abs(fisica.linearVelocity.x) > 0.1f)
         {
+            Debug.Log("Corriendo");
             animador.Play("JugadorCorriendo");
         }
         else
