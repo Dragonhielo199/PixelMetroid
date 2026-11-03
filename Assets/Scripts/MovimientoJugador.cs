@@ -3,7 +3,6 @@ using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-
 [RequireComponent(typeof(Rigidbody2D))]
 public class MovimientoJugador : MonoBehaviour
 {
@@ -15,65 +14,91 @@ public class MovimientoJugador : MonoBehaviour
     [SerializeField] private InputActionReference jump;
     public float jumpForce = 5f;
 
-    private Vector2 entradaX;
-
-    private Boolean saltoPendiente;
+    private bool saltoPendiente; // Indica si hay un salto pendiente.
 
     [Header("Chequeo del suelo")]
-
     [SerializeField] private float groundDistance = 0.3f;
     [SerializeField] private LayerMask capaSuelo;
 
+    private Rigidbody2D fisica; // Controla la física del jugador.
+    private Vector2 entradaMovimiento; // Guarda el movimiento del jugador.
+    private bool tocandoSuelo; // Indica si el jugador está en el suelo.
 
-
-    private Rigidbody2D fisica;
-    private Vector2 entradaMovimiento;
-    private Boolean tocandoSuelo;
-
+    [Header("Animaciones")]
     [SerializeField] private Animator animador;
+
+    // Guarda la escala original para invertir al jugador sin alterar su tamaño.
+    private Vector3 escalaOriginal;
 
     private void Awake()
     {
         fisica = GetComponent<Rigidbody2D>();
+        escalaOriginal = transform.localScale;
     }
 
-    // Start is called before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    private void Update()
     {
-
-    }
-
-    // Update is called once per frame
-    void Update()
-    {
+        // Lee la entrada de movimiento.
         entradaMovimiento = XMovement.action.ReadValue<Vector2>();
 
-        tocandoSuelo = Physics2D.Raycast(transform.position, Vector2.down, groundDistance, capaSuelo);
+        // Comprueba si hay suelo debajo del jugador.
+        tocandoSuelo = Physics2D.Raycast(
+            transform.position,
+            Vector2.down,
+            groundDistance,
+            capaSuelo
+        );
 
+        // Solicita un salto si se pulsa el botón estando en el suelo.
         if (jump.action.WasPressedThisFrame() && tocandoSuelo)
         {
             saltoPendiente = true;
         }
 
+        // Cambia la orientación según la dirección del movimiento.
+        GirarJugador();
+
+        // Actualiza la animación correspondiente.
         AnimarJugador();
+    }
+
+    private void GirarJugador()
+    {
+        // Si se mueve a la izquierda, invierte la escala horizontal.
+        if (entradaMovimiento.x < 0)
+        {
+            transform.localScale = new Vector3(
+                -Mathf.Abs(escalaOriginal.x),
+                escalaOriginal.y,
+                escalaOriginal.z
+            );
+        }
+        // Si se mueve a la derecha, recupera la orientación original.
+        else if (entradaMovimiento.x > 0)
+        {
+            transform.localScale = escalaOriginal;
+        }
     }
 
     private void AnimarJugador()
     {
+        // Evita errores si no se ha asignado un Animator.
         if (animador == null)
         {
             return;
         }
 
+        // Reproduce la animación de salto mientras está en el aire.
         if (!tocandoSuelo)
         {
             animador.Play("JugadorSaltando");
         }
-        else if (Math.Abs(fisica.linearVelocity.x) > 0.1f)
+        // Reproduce la animación de correr si se mueve horizontalmente.
+        else if (Mathf.Abs(fisica.linearVelocity.x) > 0.1f)
         {
-            Debug.Log("Corriendo");
             animador.Play("JugadorCorriendo");
         }
+        // Si no se mueve, reproduce la animación de estar parado.
         else
         {
             animador.Play("JugadorParado");
@@ -82,61 +107,69 @@ public class MovimientoJugador : MonoBehaviour
 
     private void FixedUpdate()
     {
-        fisica.linearVelocity = new Vector2(entradaMovimiento.x * velocity, fisica.linearVelocity.y);
+        // Aplica la velocidad horizontal sin modificar la vertical.
+        fisica.linearVelocity = new Vector2(
+            entradaMovimiento.x * velocity,
+            fisica.linearVelocity.y
+        );
 
+        // Aplica el impulso del salto cuando está pendiente.
         if (saltoPendiente)
         {
-            fisica.AddForce(Vector2.up * jumpForce, ForceMode2D.Impulse);
+            fisica.AddForce(
+                Vector2.up * jumpForce,
+                ForceMode2D.Impulse
+            );
         }
 
+        // Evita que el mismo salto se ejecute varias veces.
         saltoPendiente = false;
-
     }
 
-    private void OnEnable() //Se ejecuta mientras el juego esta "activado", activando respectivamente las opciones necesarias para que no se corrompa todo
+    private void OnEnable()
     {
+        // Comprueba que la acción de movimiento esté asignada.
         if (XMovement == null || XMovement.action == null)
         {
-
-            Debug.LogError("Aún no se ha asignado una tecla, habilite una en el mapa de acciones correspondiente");
+            Debug.LogError("Asigna la acción de movimiento en el Inspector.");
             enabled = false;
             return;
-
         }
 
         XMovement.action.Enable();
 
+        // Comprueba que la acción de salto esté asignada.
         if (jump == null || jump.action == null)
         {
-
-            Debug.LogError("Aún no se ha asignado una tecla, habilite una en el mapa de acciones correspondiente");
+            Debug.LogError("Asigna la acción de salto en el Inspector.");
             enabled = false;
             return;
-
         }
 
         jump.action.Enable();
     }
 
-    private void OnDisable() //Se ejecuta mientras el juego esta "desactivado", desahibilitando opciones necesarias para que no se corrompa todo
+    private void OnDisable()
     {
+        // Desactiva las acciones de entrada al deshabilitar el script.
         if (XMovement != null && XMovement.action != null)
         {
             XMovement.action.Disable();
         }
 
+        if (jump != null && jump.action != null)
         {
-            if (jump != null && jump.action != null)
-            {
-                jump.action.Disable();
-            }
+            jump.action.Disable();
         }
     }
 
     private void OnDrawGizmosSelected()
     {
+        // Dibuja en rojo el alcance de la comprobación del suelo.
         Gizmos.color = Color.red;
-
-        Gizmos.DrawRay(transform.position, Vector2.down * groundDistance);
+        Gizmos.DrawRay(
+            transform.position,
+            Vector2.down * groundDistance
+        );
     }
 }
