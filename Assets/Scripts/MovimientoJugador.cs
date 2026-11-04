@@ -6,6 +6,7 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(Rigidbody2D))]
 public class MovimientoJugador : MonoBehaviour
 {
+    [SerializeField] private Transform spawnPoint;
     [Header("Movimiento")]
     public float velocity;
     [SerializeField] private InputActionReference XMovement;
@@ -13,6 +14,7 @@ public class MovimientoJugador : MonoBehaviour
     [Header("Salto")]
     [SerializeField] private InputActionReference jump;
     public float jumpForce = 5f;
+
 
     private bool saltoPendiente; // Indica si hay un salto pendiente.
 
@@ -161,6 +163,12 @@ public class MovimientoJugador : MonoBehaviour
         {
             jump.action.Disable();
         }
+    }
+
+    public void ReaparecerJugador()
+    {
+        fisica.position = (Vector2)spawnPoint.position;
+        fisica.linearVelocity = Vector2.zero;
     }
 
     private void OnDrawGizmosSelected()
