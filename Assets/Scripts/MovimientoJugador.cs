@@ -1,5 +1,6 @@
 
 using System;
+using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -22,6 +23,7 @@ public class MovimientoJugador : MonoBehaviour
     [SerializeField] private float groundDistance = 0.3f;
     [SerializeField] private LayerMask capaSuelo;
 
+    private SpriteRenderer renderizador;
     private Rigidbody2D fisica; // Controla la física del jugador.
     private Vector2 entradaMovimiento; // Guarda el movimiento del jugador.
     private bool tocandoSuelo; // Indica si el jugador está en el suelo.
@@ -29,21 +31,72 @@ public class MovimientoJugador : MonoBehaviour
     [Header("Animaciones")]
     [SerializeField] private Animator animador;
 
-    // Guarda la escala original para invertir al jugador sin alterar su tamaño.
+    [Header("Puntuación")]
+    [SerializeField] private int puntuacion;
+
+    [Header("Salud")]
+    [SerializeField] private int vidas = 3;
+    public int Vidas => vidas; // atributo solo lectura 
+    private Color colorOriginal;
+    [SerializeField, Min(0.01f)] private float segundosInvulnerable = 3f;
+    private Boolean vulnerable = true;
+
+    [Header("Tiempo")]
+    [SerializeField] private int tiempoLimiteNivel = 300;
+    [SerializeField] private int tiempoEmpleado;
+    private float tiempoInicio;
+    private float tiempoReal;
+
+
     private Vector3 escalaOriginal;
 
     private void Awake()
     {
         fisica = GetComponent<Rigidbody2D>();
         escalaOriginal = transform.localScale;
+        renderizador = GetComponent<SpriteRenderer>();
+
+    }
+
+    private void Start()
+    {
+        if (renderizador != null)
+            colorOriginal = renderizador.color;
+        else
+            Debug.LogError("El jugador no tiene el objeto SpriteRenderer");
+
+        tiempoInicio = Time.time;
     }
 
     private void Update()
     {
-        // Lee la entrada de movimiento.
+        SaltoJugador();
+
+        GirarJugador();
+
+        AnimarJugador();
+
+        ComprobarFinJuegoTiempo();
+    }
+
+    private void ComprobarFinJuegoTiempo()
+    {
+
+        tiempoReal = Time.time - tiempoInicio;
+
+        tiempoEmpleado = Mathf.FloorToInt(tiempoReal);
+
+        if (tiempoEmpleado >= tiempoLimiteNivel) 
+        {
+            FinJuego();
+            return;
+        }
+    }
+
+    private void SaltoJugador() 
+    {
         entradaMovimiento = XMovement.action.ReadValue<Vector2>();
 
-        // Comprueba si hay suelo debajo del jugador.
         tocandoSuelo = Physics2D.Raycast(
             transform.position,
             Vector2.down,
@@ -51,22 +104,14 @@ public class MovimientoJugador : MonoBehaviour
             capaSuelo
         );
 
-        // Solicita un salto si se pulsa el botón estando en el suelo.
         if (jump.action.WasPressedThisFrame() && tocandoSuelo)
         {
             saltoPendiente = true;
         }
-
-        // Cambia la orientación según la dirección del movimiento.
-        GirarJugador();
-
-        // Actualiza la animación correspondiente.
-        AnimarJugador();
     }
 
     private void GirarJugador()
     {
-        // Si se mueve a la izquierda, invierte la escala horizontal.
         if (entradaMovimiento.x < 0)
         {
             transform.localScale = new Vector3(
@@ -75,7 +120,6 @@ public class MovimientoJugador : MonoBehaviour
                 escalaOriginal.z
             );
         }
-        // Si se mueve a la derecha, recupera la orientación original.
         else if (entradaMovimiento.x > 0)
         {
             transform.localScale = escalaOriginal;
@@ -84,23 +128,19 @@ public class MovimientoJugador : MonoBehaviour
 
     private void AnimarJugador()
     {
-        // Evita errores si no se ha asignado un Animator.
         if (animador == null)
         {
             return;
         }
 
-        // Reproduce la animación de salto mientras está en el aire.
         if (!tocandoSuelo)
         {
             animador.Play("JugadorSaltando");
         }
-        // Reproduce la animación de correr si se mueve horizontalmente.
         else if (Mathf.Abs(fisica.linearVelocity.x) > 0.1f)
         {
             animador.Play("JugadorCorriendo");
         }
-        // Si no se mueve, reproduce la animación de estar parado.
         else
         {
             animador.Play("JugadorParado");
@@ -109,13 +149,16 @@ public class MovimientoJugador : MonoBehaviour
 
     private void FixedUpdate()
     {
-        // Aplica la velocidad horizontal sin modificar la vertical.
+        MoverJugador();
+    }
+
+    private void MoverJugador() 
+    {
         fisica.linearVelocity = new Vector2(
             entradaMovimiento.x * velocity,
             fisica.linearVelocity.y
         );
 
-        // Aplica el impulso del salto cuando está pendiente.
         if (saltoPendiente)
         {
             fisica.AddForce(
@@ -124,13 +167,11 @@ public class MovimientoJugador : MonoBehaviour
             );
         }
 
-        // Evita que el mismo salto se ejecute varias veces.
         saltoPendiente = false;
     }
 
     private void OnEnable()
     {
-        // Comprueba que la acción de movimiento esté asignada.
         if (XMovement == null || XMovement.action == null)
         {
             Debug.LogError("Asigna la acción de movimiento en el Inspector.");
@@ -140,7 +181,6 @@ public class MovimientoJugador : MonoBehaviour
 
         XMovement.action.Enable();
 
-        // Comprueba que la acción de salto esté asignada.
         if (jump == null || jump.action == null)
         {
             Debug.LogError("Asigna la acción de salto en el Inspector.");
@@ -153,7 +193,6 @@ public class MovimientoJugador : MonoBehaviour
 
     private void OnDisable()
     {
-        // Desactiva las acciones de entrada al deshabilitar el script.
         if (XMovement != null && XMovement.action != null)
         {
             XMovement.action.Disable();
@@ -169,6 +208,49 @@ public class MovimientoJugador : MonoBehaviour
     {
         fisica.position = (Vector2)spawnPoint.position;
         fisica.linearVelocity = Vector2.zero;
+    }
+
+    public void IncrementarPuntos(int cantidad) 
+    {
+        if (cantidad <= 0) return;
+
+        puntuacion += cantidad;
+    }
+
+    public void QuitarVidas()
+    {
+        if (!vulnerable) return;
+
+        vulnerable = false;
+
+        vidas--;
+
+        if (renderizador != null) 
+        {
+            renderizador.color = Color.blue;
+        }
+
+
+        if (vidas <= 0) 
+        {
+            FinJuego();
+            return;
+        }
+
+        Invoke(nameof(HacerVulnerable), segundosInvulnerable);
+    }
+
+    private void HacerVulnerable() 
+    {
+        vulnerable = true;
+        if (renderizador != null)
+            renderizador.color = colorOriginal;
+    } 
+
+    private void FinJuego()
+    {
+        Debug.Log("Juego finalizado.");
+        gameObject.SetActive(false);
     }
 
     private void OnDrawGizmosSelected()
