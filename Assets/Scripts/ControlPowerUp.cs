@@ -1,8 +1,11 @@
+using System;
 using UnityEngine;
 
 public class ControlPowerUp : MonoBehaviour
 {
     [SerializeField, Range(1, 10)] private int puntos  = 2;
+
+    [SerializeField] private AudioClip recogerSonido;
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
@@ -11,7 +14,14 @@ public class ControlPowerUp : MonoBehaviour
         if (collision.gameObject.TryGetComponent(out MovimientoJugador jugador))
         {
             jugador.IncrementarPuntos(puntos);
+            bool esUltimo = GameObject.FindGameObjectsWithTag("PowerUp").Length == 1;
+
+            AudioSource audioJugador = jugador.GetComponent<AudioSource>();
+            if (recogerSonido != null && audioJugador != null) { audioJugador.PlayOneShot(recogerSonido); }
+
             Destroy(gameObject);
+
+            if (esUltimo) { jugador.Victoria(); }
         }
         else
         {

@@ -3,6 +3,7 @@ using System;
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 [RequireComponent(typeof(Rigidbody2D))]
 public class MovimientoJugador : MonoBehaviour
@@ -47,8 +48,15 @@ public class MovimientoJugador : MonoBehaviour
     private float tiempoInicio;
     private float tiempoReal;
 
+    [Header("Audio")]
+    [SerializeField] private AudioClip saltoSonido;
+    [SerializeField] private AudioClip vidasSonido;
+    private AudioSource efectoSonido;
+
 
     private Vector3 escalaOriginal;
+
+    private ControlDatosJuego controlDatosJuego;
 
     private void Awake()
     {
@@ -66,6 +74,16 @@ public class MovimientoJugador : MonoBehaviour
             Debug.LogError("El jugador no tiene el objeto SpriteRenderer");
 
         tiempoInicio = Time.time;
+
+        controlDatosJuego = ControlDatosJuego.Instancia;
+        if (controlDatosJuego == null)
+        {
+            Debug.LogError("Añade DatosJuego al nivel");
+        }
+        else
+        {
+            controlDatosJuego.ReiniciarPartida();
+        }
     }
 
     private void Update()
@@ -165,6 +183,8 @@ public class MovimientoJugador : MonoBehaviour
                 Vector2.up * jumpForce,
                 ForceMode2D.Impulse
             );
+
+            if (saltoSonido != null) { efectoSonido.PlayOneShot(saltoSonido); }
         }
 
         saltoPendiente = false;
@@ -225,6 +245,8 @@ public class MovimientoJugador : MonoBehaviour
 
         vidas--;
 
+        if (vidasSonido != null) { efectoSonido.PlayOneShot(vidasSonido); }
+
         if (renderizador != null) 
         {
             renderizador.color = Color.blue;
@@ -249,8 +271,25 @@ public class MovimientoJugador : MonoBehaviour
 
     private void FinJuego()
     {
-        Debug.Log("Juego finalizado.");
-        gameObject.SetActive(false);
+        if (controlDatosJuego == null) 
+        {
+            Debug.LogError("Falta el objeto ControlDatosJuego para poder guardar el resultado de la partida", this);
+            return;
+        }
+
+        controlDatosJuego.GuardarResultado(false, 0);
+        SceneManager.LoadScene("FinNivel");
+    }
+
+    public void Victoria() 
+    {
+        puntuacion = vidas * 100 + Mathf.Max(0, tiempoLimiteNivel - tiempoEmpleado);
+
+        saltoPendiente = false;
+        fisica.linearVelocity = Vector2.zero;
+
+        controlDatosJuego.GuardarResultado(true, puntuacion);
+        SceneManager.LoadScene("FinNivel");
     }
 
     private void OnDrawGizmosSelected()
@@ -262,4 +301,5 @@ public class MovimientoJugador : MonoBehaviour
             Vector2.down * groundDistance
         );
     }
+
 }
