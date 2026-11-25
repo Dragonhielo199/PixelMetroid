@@ -63,7 +63,7 @@ public class MovimientoJugador : MonoBehaviour
         fisica = GetComponent<Rigidbody2D>();
         escalaOriginal = transform.localScale;
         renderizador = GetComponent<SpriteRenderer>();
-
+        efectoSonido = GetComponent<AudioSource>();
     }
 
     private void Start()
