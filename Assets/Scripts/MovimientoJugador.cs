@@ -16,9 +16,13 @@ public class MovimientoJugador : MonoBehaviour
     [Header("Salto")]
     [SerializeField] private InputActionReference jump;
     public float jumpForce = 5f;
-
-
     private bool saltoPendiente; // Indica si hay un salto pendiente.
+    private int saltosRealizados = 0;
+
+    [Header("Doble Salto")]
+    public bool dobleSaltoDesbloqueado = false;
+    private bool sueloAnterior;
+
 
     [Header("Chequeo del suelo")]
     [SerializeField] private float groundDistance = 0.3f;
@@ -122,7 +126,14 @@ public class MovimientoJugador : MonoBehaviour
             capaSuelo
         );
 
-        if (jump.action.WasPressedThisFrame() && tocandoSuelo)
+        if (tocandoSuelo && fisica.linearVelocity.y <= 0.01f) 
+        {
+            saltosRealizados = 0;
+        }
+
+        int saltosPermitidos = dobleSaltoDesbloqueado ? 2 : 1;
+
+        if (jump.action.WasPressedThisFrame() && saltosRealizados < saltosPermitidos)
         {
             saltoPendiente = true;
         }
@@ -179,12 +190,16 @@ public class MovimientoJugador : MonoBehaviour
 
         if (saltoPendiente)
         {
+            fisica.linearVelocity = new Vector2(fisica.linearVelocity.x, 0f);
+
             fisica.AddForce(
                 Vector2.up * jumpForce,
                 ForceMode2D.Impulse
             );
 
-            if (saltoSonido != null) { efectoSonido.PlayOneShot(saltoSonido); }
+            saltosRealizados++;
+
+            if (saltoSonido != null && efectoSonido != null) { efectoSonido.PlayOneShot(saltoSonido); }
         }
 
         saltoPendiente = false;
@@ -290,6 +305,11 @@ public class MovimientoJugador : MonoBehaviour
 
         controlDatosJuego.GuardarResultado(true, puntuacion);
         SceneManager.LoadScene("FinNivel");
+    }
+
+    public void DesbloquearDobleSalto() 
+    {
+        dobleSaltoDesbloqueado = true;
     }
 
     private void OnDrawGizmosSelected()

@@ -22,10 +22,17 @@ public class ControlDeathZone : MonoBehaviour
 
         if (zona == null) return;
 
+        Matrix4x4 matrizAnterior = Gizmos.matrix;
+
+        Gizmos.matrix = zona.transform.localToWorldMatrix;
+
         Gizmos.color = new Color(1f, 0f, 0f, 0.25f);
 
         Gizmos.DrawCube(
-        zona.offset,
-        new Vector3(zona.size.x, zona.size.y, 0.01f));
+            zona.offset,
+            zona.size
+        );
+
+        Gizmos.matrix = matrizAnterior;
     }
 }
