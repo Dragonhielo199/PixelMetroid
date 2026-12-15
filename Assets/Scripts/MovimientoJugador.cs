@@ -57,6 +57,9 @@ public class MovimientoJugador : MonoBehaviour
     [SerializeField] private AudioClip vidasSonido;
     private AudioSource efectoSonido;
 
+    [Header("HUD")]
+    [SerializeField] private ControlHUD controlHUD;
+
 
     private Vector3 escalaOriginal;
 
@@ -88,6 +91,13 @@ public class MovimientoJugador : MonoBehaviour
         {
             controlDatosJuego.ReiniciarPartida();
         }
+
+        if (controlHUD != null)
+        {
+            controlHUD.setVida(vidas);
+            controlHUD.setTiempo(tiempoLimiteNivel);
+            controlHUD.setPowerUps(GameObject.FindGameObjectsWithTag("PowerUp").Length);
+        }
     }
 
     private void Update()
@@ -107,6 +117,11 @@ public class MovimientoJugador : MonoBehaviour
         tiempoReal = Time.time - tiempoInicio;
 
         tiempoEmpleado = Mathf.FloorToInt(tiempoReal);
+
+        if (controlHUD != null)
+        {
+            controlHUD.setTiempo(Mathf.Max(0, tiempoLimiteNivel - tiempoEmpleado));
+        }
 
         if (tiempoEmpleado >= tiempoLimiteNivel) 
         {
@@ -262,6 +277,11 @@ public class MovimientoJugador : MonoBehaviour
 
         if (vidasSonido != null) { efectoSonido.PlayOneShot(vidasSonido); }
 
+        if (controlHUD != null)
+        {
+            controlHUD.setVida(vidas);
+        }
+
         if (renderizador != null) 
         {
             renderizador.color = Color.blue;
@@ -310,6 +330,14 @@ public class MovimientoJugador : MonoBehaviour
     public void DesbloquearDobleSalto() 
     {
         dobleSaltoDesbloqueado = true;
+    }
+
+    public void ActualizarPowerUps(int cantidad)
+    {
+        if (controlHUD != null)
+        {
+            controlHUD.setPowerUps(cantidad);
+        }
     }
 
     private void OnDrawGizmosSelected()
