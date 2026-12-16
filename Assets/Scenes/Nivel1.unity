@@ -21900,9 +21900,9 @@ MonoBehaviour:
     m_Bits: 64
   animador: {fileID: 1144468778}
   puntuacion: 0
-  vidas: 3
+  vidas: 5
   segundosInvulnerable: 3
-  tiempoLimiteNivel: 420
+  tiempoLimiteNivel: 600
   tiempoEmpleado: 0
   saltoSonido: {fileID: 8300000, guid: cca664bedeef6364586e2d32f38c58f0, type: 3}
   vidasSonido: {fileID: 8300000, guid: 94b99e158dc71184fbd18d1a08d7a43d, type: 3}
