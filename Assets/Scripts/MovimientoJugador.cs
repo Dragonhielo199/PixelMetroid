@@ -60,6 +60,9 @@ public class MovimientoJugador : MonoBehaviour
     [Header("HUD")]
     [SerializeField] private ControlHUD controlHUD;
 
+    [SerializeField] private GameObject mensajeDobleSalto;
+    [SerializeField] private float duracionMensaje = 4f;
+
 
     private Vector3 escalaOriginal;
 
@@ -329,7 +332,19 @@ public class MovimientoJugador : MonoBehaviour
 
     public void DesbloquearDobleSalto() 
     {
-        dobleSaltoDesbloqueado = true;
+        if (!dobleSaltoDesbloqueado)
+        {
+            dobleSaltoDesbloqueado = true;
+            mensajeDobleSalto.SetActive(true);
+
+            Invoke(nameof(OcultarMensaje), duracionMensaje);
+        }
+
+    }
+
+    private void OcultarMensaje()
+    {
+        mensajeDobleSalto.SetActive(false);
     }
 
     public void ActualizarPowerUps(int cantidad)

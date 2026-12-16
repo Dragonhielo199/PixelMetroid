@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 514669661914347819}
   - component: {fileID: 747809104758059205}
   - component: {fileID: 6788310544381821280}
+  - component: {fileID: 5440050662056883022}
   m_Layer: 0
   m_Name: PinchosTemporizados
   m_TagString: Untagged
@@ -260,3 +261,15 @@ MonoBehaviour:
   m_PositionObjectValues: []
   m_PositionColorKeys: []
   m_PositionColorValues: []
+--- !u!156049354 &5440050662056883022
+Grid:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 106898384401109424}
+  m_Enabled: 1
+  m_CellSize: {x: 1, y: 1, z: 1}
+  m_CellGap: {x: 0, y: 0, z: 0}
+  m_CellLayout: 0
+  m_CellSwizzle: 0
